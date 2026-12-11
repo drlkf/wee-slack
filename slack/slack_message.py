@@ -1147,6 +1147,40 @@ class SlackMessage:
                     if "title" in block:
                         block_lines.append(self._render_block_element(block["title"]))
                     block_lines.append(self._render_block_element(block))
+                elif block["type"] == "table":
+                    for row in block["rows"]:
+                        cells: List[List[Union[str, PendingMessageItem]]] = []
+                        for cell in row:
+                            if cell["type"] == "raw_text":
+                                cells.append([cell["text"]])
+                            elif cell["type"] == "rich_text":
+                                cells.append(
+                                    [
+                                        item
+                                        for element in cell.get("elements", [])
+                                        if element["type"] == "rich_text_section"
+                                        for item in self._render_block_rich_text_section(
+                                            element
+                                        )
+                                    ]
+                                )
+                            else:
+                                text = f'<Unsupported table cell type "{cell["type"]}">'
+                                cells.append(
+                                    [
+                                        with_color(
+                                            shared.config.color.render_error.value,
+                                            text,
+                                        )
+                                    ]
+                                )
+                        block_lines.append(
+                            [
+                                item
+                                for items in intersperse(cells, [" | "])
+                                for item in items
+                            ]
+                        )
                 elif block["type"] == "rich_text":
                     for element in block.get("elements", []):
                         if element["type"] == "rich_text_section":

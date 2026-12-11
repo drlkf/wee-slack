@@ -227,8 +227,21 @@ class SlackMessageBlockSection(TypedDict):
     fields: NotRequired[List[SlackMessageBlockCompositionText]]
     accessory: NotRequired[SlackMessageBlockElement]
 
+@final
+class SlackMessageBlockTableCellRawText(TypedDict):
+    type: Literal["raw_text"]
+    text: str
+
+@final
+class SlackMessageBlockTable(TypedDict):
+    type: Literal["table"]
+    block_id: NotRequired[str]
+    rows: List[List[SlackMessageBlockTableCellRawText | SlackMessageBlockRichText]]
+    column_settings: NotRequired[List[object]]
+
 SlackMessageBlock = (
     SlackMessageBlockRichText
+    | SlackMessageBlockTable
     | SlackMessageBlockCall
     | SlackMessageBlockActions
     | SlackMessageBlockContext

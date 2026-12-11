@@ -486,6 +486,32 @@ cases: List[Case] = [
         ],
         "rendered": ["`https://example.com/?a=1&amp;b=2`"],
     },
+    {
+        "blocks": [
+            {
+                "type": "table",
+                "rows": [
+                    [
+                        {"type": "raw_text", "text": "a"},
+                        {"type": "raw_text", "text": "b"},
+                    ],
+                    [
+                        {"type": "raw_text", "text": "1"},
+                        {
+                            "type": "rich_text",
+                            "elements": [
+                                {
+                                    "type": "rich_text_section",
+                                    "elements": [{"type": "text", "text": "2"}],
+                                }
+                            ],
+                        },
+                    ],
+                ],
+            }
+        ],
+        "rendered": ["a | b", "1 | 2"],
+    },
 ]
 
 
