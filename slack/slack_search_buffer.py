@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from slack_api.slack_users_info import SlackUserInfo
     from typing_extensions import Literal, assert_never
 
-    SearchType = Literal["channels", "users"]
+    SearchType = Literal["channels", "users", "messages"]
 
 
 @dataclass
@@ -213,6 +213,17 @@ class SlackSearchBuffer(SlackBuffer):
                 for user in results["results"]
                 if user["id"] not in marked_lines_ids
             ]
+        elif self.search_type == "messages":
+            results = await self.workspace.api.fetch_search_messages(self._query)
+            self._lines = marked_lines + [
+                BufferLine(
+                    "messages",
+                    f"#{m['channel'].get('name', '?')} {m.get('username', '?')}: "
+                    + m.get("text", "").replace("\n", " "),
+                    m["channel"]["id"],
+                )
+                for m in results["messages"]["matches"]
+            ]
         else:
             assert_never(self.search_type)
         self._marked_lines = set(range(len(marked_lines)))
@@ -239,6 +250,10 @@ class SlackSearchBuffer(SlackBuffer):
         elif self.search_type == "users":
             user_ids = [self._lines[line].content_id for line in marked_lines]
             await create_conversation_for_users(self.workspace, user_ids)
+        elif self.search_type == "messages":
+            for channel_id in {self._lines[line].content_id for line in marked_lines}:
+                conversation = await self.workspace.conversations[channel_id]
+                await conversation.open_buffer(switch=True)
         else:
             assert_never(self.search_type)
 
