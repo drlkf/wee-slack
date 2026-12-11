@@ -473,6 +473,26 @@ async def command_slack_reply(buffer: str, args: List[str], options: Options):
         )
 
 
+@weechat_command("%(threads)", alias="unsubscribe")
+async def command_slack_unsubscribe(buffer: str, args: List[str], options: Options):
+    slack_buffer = shared.buffers.get(buffer)
+    if isinstance(slack_buffer, SlackThread):
+        conversation = slack_buffer.parent.conversation
+        thread_ts = slack_buffer.parent.ts
+    elif isinstance(slack_buffer, SlackConversation):
+        if not args[0]:
+            print_error("No thread specified")
+            return
+        conversation = slack_buffer
+        thread_ts = slack_buffer.ts_from_hash_or_index(args[0])
+        if thread_ts is None:
+            print_message_not_found_error(args[0])
+            return
+    else:
+        return
+    await conversation.api.subscriptions_thread_remove(conversation, thread_ts)
+
+
 @weechat_command("", min_args=1, alias="me")
 async def command_slack_memessage(buffer: str, args: List[str], options: Options):
     slack_buffer = shared.buffers.get(buffer)

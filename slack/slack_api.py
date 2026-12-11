@@ -503,6 +503,16 @@ class SlackApi(SlackApiCommon):
             raise SlackApiError(self.workspace, method, response, params)
         return response
 
+    async def subscriptions_thread_remove(
+        self, conversation: SlackConversation, thread_ts: SlackTs
+    ):
+        method = "subscriptions.thread.remove"
+        params: Params = {"channel": conversation.id, "thread_ts": thread_ts}
+        response: SlackGenericResponse = await self._fetch(method, params)
+        if response["ok"] is False:
+            raise SlackApiError(self.workspace, method, response, params)
+        return response
+
     async def chat_command(
         self,
         conversation: SlackConversation,
