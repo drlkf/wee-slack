@@ -207,6 +207,12 @@ class SlackMessageBlockDivider(TypedDict):
     block_id: NotRequired[str]
 
 @final
+class SlackMessageBlockHeader(TypedDict):
+    type: Literal["header"]
+    block_id: NotRequired[str]
+    text: SlackMessageBlockCompositionPlainText
+
+@final
 class SlackMessageBlockImage(TypedDict):
     type: Literal["image"]
     block_id: NotRequired[str]
@@ -246,6 +252,7 @@ SlackMessageBlock = (
     | SlackMessageBlockActions
     | SlackMessageBlockContext
     | SlackMessageBlockDivider
+    | SlackMessageBlockHeader
     | SlackMessageBlockImage
     | SlackMessageBlockSection
 )

@@ -29,6 +29,15 @@ cases: List[Case] = [
     {
         "blocks": [
             {
+                "type": "header",
+                "text": {"type": "plain_text", "text": "Title", "emoji": True},
+            }
+        ],
+        "rendered": ["<[color:bold]>Title<[color:-bold]>"],
+    },
+    {
+        "blocks": [
+            {
                 "type": "rich_text",
                 "block_id": "dhGA",
                 "elements": [

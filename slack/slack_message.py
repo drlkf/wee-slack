@@ -1136,6 +1136,14 @@ class SlackMessage:
                     block_lines.append(["Join via " + format_url(url)])
                 elif block["type"] == "divider":
                     block_lines.append(["---"])
+                elif block["type"] == "header":
+                    block_lines.append(
+                        [
+                            weechat.color("bold"),
+                            *self._render_block_element(block["text"]),
+                            weechat.color("-bold"),
+                        ]
+                    )
                 elif block["type"] == "context":
                     items = [
                         item
