@@ -432,7 +432,11 @@ class SlackApi(SlackApiCommon):
         return response
 
     async def upload_file(
-        self, conversation_id: str, path: str, thread_ts: Optional[SlackTs] = None
+        self,
+        conversation_id: str,
+        path: str,
+        thread_ts: Optional[SlackTs] = None,
+        message: Optional[str] = None,
     ):
         method = "files.getUploadURLExternal"
         params: Params = {
@@ -459,6 +463,8 @@ class SlackApi(SlackApiCommon):
         }
         if thread_ts is not None:
             params["thread_ts"] = thread_ts
+        if message:
+            params["initial_comment"] = message
         response = await self._fetch(method, params)
         if response["ok"] is False:
             raise SlackApiError(self.workspace, method, response, params)

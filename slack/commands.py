@@ -500,19 +500,20 @@ async def command_slack_memessage(buffer: str, args: List[str], options: Options
         await slack_buffer.post_message(args[0], message_type="me_message")
 
 
-@weechat_command("%(filename)", min_args=1)
+@weechat_command("%(filename)", min_args=1, max_split=1)
 async def command_slack_upload(buffer: str, args: List[str], options: Options):
     slack_buffer = shared.buffers.get(buffer)
     path = os.path.expanduser(args[0])
+    message = args[1] if len(args) > 1 else None
     if not os.path.isfile(path):
         print_error(f"File not found: {path}")
         return
     if isinstance(slack_buffer, SlackThread):
         await slack_buffer.api.upload_file(
-            slack_buffer.parent.conversation.id, path, slack_buffer.parent.ts
+            slack_buffer.parent.conversation.id, path, slack_buffer.parent.ts, message
         )
     elif isinstance(slack_buffer, SlackConversation):
-        await slack_buffer.api.upload_file(slack_buffer.id, path)
+        await slack_buffer.api.upload_file(slack_buffer.id, path, None, message)
 
 
 @weechat_command("away|active")
