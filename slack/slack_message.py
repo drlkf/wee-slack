@@ -1336,6 +1336,14 @@ class SlackMessage:
             return PendingMessageItem(self, "usergroup", element["usergroup_id"])
         elif element["type"] == "broadcast":
             return PendingMessageItem(self, "broadcast", element["range"])
+        elif element["type"] == "message_mention":
+            url = element.get("url")
+            text = element.get("text")
+            if url and not element.get("style", {}).get("code"):
+                return format_url(unhtmlescape(url), text)
+            if text or url:
+                return text or url or ""
+            return PendingMessageItem(self, "conversation", element["channel_id"])
         else:
             text = f'<Unsupported rich text element type "{element["type"]}">'
             return with_color(shared.config.color.render_error.value, text)

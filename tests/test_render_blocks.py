@@ -498,6 +498,52 @@ cases: List[Case] = [
     {
         "blocks": [
             {
+                "type": "rich_text",
+                "elements": [
+                    {
+                        "type": "rich_text_section",
+                        "elements": [
+                            {"type": "text", "text": "see "},
+                            {
+                                "type": "message_mention",
+                                "channel_id": "C123ABC456",
+                                "message_ts": "1720710212.123456",
+                                "text": "thread",
+                                "url": "https://example.slack.com/archives/C123ABC456/p1720710212123456",
+                            },
+                        ],
+                    }
+                ],
+            }
+        ],
+        "rendered": [
+            "see thread (https://example.slack.com/archives/C123ABC456/p1720710212123456)"
+        ],
+    },
+    {
+        "blocks": [
+            {
+                "type": "rich_text",
+                "elements": [
+                    {
+                        "type": "rich_text_section",
+                        "elements": [
+                            {
+                                "type": "message_mention",
+                                "channel_id": "C123ABC456",
+                                "message_ts": "1720710212.123456",
+                                "text": "thread",
+                            },
+                        ],
+                    }
+                ],
+            }
+        ],
+        "rendered": ["thread"],
+    },
+    {
+        "blocks": [
+            {
                 "type": "table",
                 "rows": [
                     [

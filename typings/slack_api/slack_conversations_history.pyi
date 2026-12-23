@@ -66,6 +66,17 @@ class SlackMessageBlockRichTextElementBroadcast(TypedDict):
     type: Literal["broadcast"]
     range: Literal["channel", "here"]
 
+@final
+class SlackMessageBlockRichTextElementMessageMention(TypedDict):
+    type: Literal["message_mention"]
+    channel_id: str
+    message_ts: str
+    author_id: NotRequired[str]
+    thread_ts: NotRequired[str]
+    text: NotRequired[str]
+    url: NotRequired[str]
+    style: NotRequired[SlackMessageBlockRichTextElementTextStyle]
+
 SlackMessageBlockRichTextElement = (
     SlackMessageBlockRichTextElementText
     | SlackMessageBlockRichTextElementLink
@@ -76,6 +87,7 @@ SlackMessageBlockRichTextElement = (
     | SlackMessageBlockRichTextElementUser
     | SlackMessageBlockRichTextElementUsergroup
     | SlackMessageBlockRichTextElementBroadcast
+    | SlackMessageBlockRichTextElementMessageMention
 )
 
 @final
