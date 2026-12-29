@@ -177,6 +177,34 @@ class SlackConfigSectionLook:
             " :]",
         )
 
+        self.search_columns_channels = WeeChatOption(
+            self._section,
+            "search_columns_channels",
+            "comma separated columns for channel search buffers (name, joined, purpose)",
+            "name,joined,purpose",
+        )
+
+        self.search_columns_users = WeeChatOption(
+            self._section,
+            "search_columns_users",
+            "comma separated columns for user search buffers (name, real_name, title, status)",
+            "name,real_name,title,status",
+        )
+
+        self.search_columns_messages = WeeChatOption(
+            self._section,
+            "search_columns_messages",
+            "comma separated columns for message search buffers (channel, user, text)",
+            "channel,user,text",
+        )
+
+        self.search_column_separator = WeeChatOption(
+            self._section,
+            "search_column_separator",
+            "separator between columns in search buffers",
+            " | ",
+        )
+
         self.thread_broadcast_prefix = WeeChatOption(
             self._section,
             "thread_broadcast_prefix",

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, List, Optional, Set
+from typing import TYPE_CHECKING, Dict, List, Optional, Set
 
 import weechat
 
@@ -38,11 +38,25 @@ def fuzzy_score(query: str, text: str) -> Optional[int]:
     return len(text) + gaps
 
 
+def format_columns(
+    rows: List[Dict[str, str]], columns: List[str], separator: str
+) -> List[str]:
+    widths = {c: max((len(r.get(c, "")) for r in rows), default=0) for c in columns}
+    return [
+        separator.join(
+            r.get(c, "") if i == len(columns) - 1 else r.get(c, "").ljust(widths[c])
+            for i, c in enumerate(columns)
+        ).rstrip()
+        for r in rows
+    ]
+
+
 @dataclass
 class BufferLine:
     type: SearchType
-    content: str
+    fields: Dict[str, str]
     content_id: str
+    content: str = ""
 
 
 class SlackSearchBuffer(SlackBuffer):
@@ -171,32 +185,44 @@ class SlackSearchBuffer(SlackBuffer):
 
     def format_channel(
         self, channel_info: SlackConversationsInfoPublic, member_channels: List[str]
-    ) -> str:
+    ) -> Dict[str, str]:
         prefix = "&" if channel_info["is_private"] else "#"
-        name = f"{prefix}{channel_info['name']}"
-        joined = " (joined)" if channel_info["id"] in member_channels else ""
         # TODO: Resolve refs
-        purpose = channel_info["purpose"]["value"].replace("\n", " ")
-        description = f" - Description: {purpose}" if purpose else ""
-        return f"{name}{joined}{description}"
+        return {
+            "name": f"{prefix}{channel_info['name']}",
+            "joined": "joined" if channel_info["id"] in member_channels else "",
+            "purpose": channel_info["purpose"]["value"].replace("\n", " "),
+        }
 
-    def format_user(self, user_info: SlackUserInfo) -> str:
-        name = name_from_user_info(self.workspace, user_info)
-        real_name = user_info["profile"].get("real_name", "")
-        real_name_str = f" - {real_name}" if real_name else ""
-
-        title = user_info["profile"].get("title", "")
-        title_str = f" - Title: {title}" if title else ""
-
+    def format_user(self, user_info: SlackUserInfo) -> Dict[str, str]:
         status_emoji_name = user_info["profile"].get("status_emoji", "")
         status_emoji = (
             get_emoji(status_emoji_name.strip(":")) if status_emoji_name else ""
         )
         status_text = user_info["profile"].get("status_text", "") or ""
-        status = f"{status_emoji} {status_text}".strip()
-        status_str = f" - Status: {status}" if status else ""
+        return {
+            "name": name_from_user_info(self.workspace, user_info),
+            "real_name": user_info["profile"].get("real_name", "") or "",
+            "title": user_info["profile"].get("title", "") or "",
+            "status": f"{status_emoji} {status_text}".strip(),
+        }
 
-        return f"{name}{real_name_str}{title_str}{status_str}"
+    def _render_lines(self):
+        look = shared.config.look
+        option = {
+            "channels": look.search_columns_channels,
+            "join": look.search_columns_channels,
+            "users": look.search_columns_users,
+            "messages": look.search_columns_messages,
+        }[self.search_type]
+        columns = [c.strip() for c in option.value.split(",") if c.strip()]
+        contents = format_columns(
+            [line.fields for line in self._lines],
+            columns,
+            look.search_column_separator.value,
+        )
+        for line, content in zip(self._lines, contents):
+            line.content = content
 
     async def search(self, query: Optional[str] = None):
         if self.buffer_pointer is None:
@@ -257,8 +283,11 @@ class SlackSearchBuffer(SlackBuffer):
             self._lines = marked_lines + [
                 BufferLine(
                     "messages",
-                    f"#{m['channel'].get('name', '?')} {m.get('username', '?')}: "
-                    + m.get("text", "").replace("\n", " "),
+                    {
+                        "channel": f"#{m['channel'].get('name', '?')}",
+                        "user": m.get("username", "?"),
+                        "text": m.get("text", "").replace("\n", " "),
+                    },
                     m["channel"]["id"],
                 )
                 for m in results["messages"]["matches"]
@@ -266,6 +295,7 @@ class SlackSearchBuffer(SlackBuffer):
         else:
             assert_never(self.search_type)
         self._marked_lines = set(range(len(marked_lines)))
+        self._render_lines()
 
         self.update_title()
 
