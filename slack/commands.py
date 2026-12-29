@@ -569,6 +569,19 @@ async def command_slack_mute(buffer: str, args: List[str], options: Options):
     )
 
 
+@weechat_command()
+async def command_slack_unmute(buffer: str, args: List[str], options: Options):
+    slack_buffer = shared.buffers.get(buffer)
+    if not isinstance(slack_buffer, SlackConversation):
+        return
+
+    muted_channels = slack_buffer.workspace.muted_channels - {slack_buffer.id}
+    await slack_buffer.api.set_muted_channels(muted_channels)
+    slack_buffer.workspace.print(
+        f"Unmuted channel {slack_buffer.name_with_prefix('short_name_without_padding')}",
+    )
+
+
 @weechat_command("channels|users|messages|join", max_split=1)
 async def command_slack_search(buffer: str, args: List[str], options: Options):
     if args[0] == "":
