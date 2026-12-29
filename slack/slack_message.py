@@ -44,6 +44,7 @@ if TYPE_CHECKING:
         SlackMessageBlockCompositionText,
         SlackMessageBlockElementImage,
         SlackMessageBlockRichTextElement,
+        SlackMessageBlockRichTextHeader,
         SlackMessageBlockRichTextList,
         SlackMessageBlockRichTextSection,
         SlackMessageReaction,
@@ -1195,6 +1196,16 @@ class SlackMessage:
                             rendered = self._render_block_rich_text_section(element)
                             if rendered:
                                 block_lines.append(rendered)
+                        elif element["type"] == "rich_text_header":
+                            rendered = self._render_block_rich_text_section(element)
+                            if rendered:
+                                block_lines.append(
+                                    [
+                                        weechat.color("bold"),
+                                        *rendered,
+                                        weechat.color("-bold"),
+                                    ]
+                                )
                         elif element["type"] == "rich_text_list":
                             lines = [
                                 [
@@ -1253,7 +1264,11 @@ class SlackMessage:
         return [item for items in intersperse(block_lines, ["\n"]) for item in items]
 
     def _render_block_rich_text_section(
-        self, section: SlackMessageBlockRichTextSection, lines_prepend: str = ""
+        self,
+        section: Union[
+            SlackMessageBlockRichTextSection, SlackMessageBlockRichTextHeader
+        ],
+        lines_prepend: str = "",
     ) -> List[Union[str, PendingMessageItem]]:
         texts: List[Union[str, PendingMessageItem]] = []
         prev_element: SlackMessageBlockRichTextElement = {"type": "text", "text": ""}

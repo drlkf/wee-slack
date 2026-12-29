@@ -39,6 +39,21 @@ cases: List[Case] = [
         "blocks": [
             {
                 "type": "rich_text",
+                "elements": [
+                    {
+                        "type": "rich_text_header",
+                        "level": 1,
+                        "elements": [{"type": "text", "text": "Title"}],
+                    }
+                ],
+            }
+        ],
+        "rendered": ["<[color:bold]>Title<[color:-bold]>"],
+    },
+    {
+        "blocks": [
+            {
+                "type": "rich_text",
                 "block_id": "dhGA",
                 "elements": [
                     {

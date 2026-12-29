@@ -96,6 +96,12 @@ class SlackMessageBlockRichTextSection(TypedDict):
     elements: List[SlackMessageBlockRichTextElement]
 
 @final
+class SlackMessageBlockRichTextHeader(TypedDict):
+    type: Literal["rich_text_header"]
+    elements: List[SlackMessageBlockRichTextElement]
+    level: NotRequired[int]
+
+@final
 class SlackMessageBlockRichTextPreformatted(TypedDict):
     type: Literal["rich_text_preformatted"]
     elements: List[
@@ -123,6 +129,7 @@ class SlackMessageBlockRichText(TypedDict):
     block_id: NotRequired[str]
     elements: List[
         SlackMessageBlockRichTextSection
+        | SlackMessageBlockRichTextHeader
         | SlackMessageBlockRichTextPreformatted
         | SlackMessageBlockRichTextQuote
         | SlackMessageBlockRichTextList
