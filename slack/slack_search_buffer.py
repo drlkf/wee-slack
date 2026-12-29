@@ -20,7 +20,22 @@ if TYPE_CHECKING:
     from slack_api.slack_users_info import SlackUserInfo
     from typing_extensions import Literal, assert_never
 
-    SearchType = Literal["channels", "users", "messages"]
+    SearchType = Literal["channels", "users", "messages", "join"]
+
+
+def fuzzy_score(query: str, text: str) -> Optional[int]:
+    """Lower is better; None if query isn't a subsequence of text."""
+    query, text = query.lower(), text.lower()
+    if query in text:
+        return text.index(query)
+    pos, gaps = -1, 0
+    for c in query:
+        found = text.find(c, pos + 1)
+        if found < 0:
+            return None
+        gaps += found - pos - 1
+        pos = found
+    return len(text) + gaps
 
 
 @dataclass
@@ -44,6 +59,7 @@ class SlackSearchBuffer(SlackBuffer):
         self._lines: List[BufferLine] = []
         self._marked_lines: Set[int] = set()
         self._selected_line = 0
+        self._join_channels: Optional[List[SlackConversationsInfoPublic]] = None
         run_async(self.open_buffer(switch=True, query=query))
 
     @property
@@ -85,6 +101,8 @@ class SlackSearchBuffer(SlackBuffer):
                 "key_bind_shift-up": "/slack search -up; /slack search -mark",
                 "key_bind_shift-down": "/slack search -mark; /slack search -down",
             }
+            if self.search_type == "join":
+                buffer_props["input_get_empty"] = "1"
 
             self._buffer_pointer = buffer_new(
                 buffer_name,
@@ -110,7 +128,8 @@ class SlackSearchBuffer(SlackBuffer):
             if searching
             else f"First {len(self._lines)} matching {self.search_type}"
         )
-        title = f"{matches} | Filter: {self._query or '*'} | Key(input): ctrl+j=join channel, ($)=refresh, (q)=close buffer"
+        join_key = "enter(empty)/ctrl+j" if self.search_type == "join" else "ctrl+j"
+        title = f"{matches} | Filter: {self._query or '*'} | Key(input): {join_key}=join channel, ($)=refresh, (q)=close buffer"
         weechat.buffer_set(self.buffer_pointer, "title", title)
 
     def mark_line(self, y: int):
@@ -206,6 +225,26 @@ class SlackSearchBuffer(SlackBuffer):
                 for channel in results["results"]
                 if channel["id"] not in marked_lines_ids
             ]
+        elif self.search_type == "join":
+            if self._join_channels is None:
+                response = await self.workspace.api.fetch_conversations_list_public(
+                    limit=None
+                )
+                self._join_channels = [
+                    c for c in response["channels"] if not c.get("is_member")
+                ]
+            scored = [
+                (score, channel)
+                for channel in self._join_channels
+                if channel["id"] not in marked_lines_ids
+                for score in [fuzzy_score(self._query, channel["name"])]
+                if score is not None
+            ]
+            scored.sort(key=lambda x: (x[0], x[1]["name"]))
+            self._lines = marked_lines + [
+                BufferLine("join", self.format_channel(channel, []), channel["id"])
+                for _, channel in scored
+            ]
         elif self.search_type == "users":
             results = await self.workspace.api.edgeapi.fetch_users_search(self._query)
             self._lines = marked_lines + [
@@ -241,7 +280,9 @@ class SlackSearchBuffer(SlackBuffer):
         marked_lines = (
             self._marked_lines if self._marked_lines else {self.selected_line}
         )
-        if self.search_type == "channels":
+        if not self._lines:
+            return
+        if self.search_type in ("channels", "join"):
             for line in marked_lines:
                 channel_id = self._lines[line].content_id
                 conversation = await self.workspace.conversations[channel_id]
@@ -262,7 +303,11 @@ class SlackSearchBuffer(SlackBuffer):
             weechat.buffer_close(buffer)
             return weechat.WEECHAT_RC_OK
         elif input_data == "$":
+            self._join_channels = None
             run_async(self.search())
+            return weechat.WEECHAT_RC_OK
+        elif input_data == "" and self.search_type == "join":
+            run_async(self.join_channel())
             return weechat.WEECHAT_RC_OK
 
         query = "" if input_data == "*" else input_data

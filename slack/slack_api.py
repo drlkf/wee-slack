@@ -282,7 +282,7 @@ class SlackApi(SlackApiCommon):
             "types": "public_channel",
         }
         response: SlackConversationsListPublicResponse = await self._fetch_list(
-            method, "chanels", params, limit
+            method, "channels", params, limit
         )
         if response["ok"] is False:
             raise SlackApiError(self.workspace, method, response, params)
